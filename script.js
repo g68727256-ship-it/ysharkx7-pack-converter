@@ -65,31 +65,49 @@ analyzeButton.addEventListener("click", async () => {
       window.PackMapper.mapFiles(analysis.files);
 
     let report =
-      "ANÁLISE E MAPEAMENTO CONCLUÍDOS!\n\n" +
-      "Arquivo: " + analysis.packName + "\n" +
-      "Total de arquivos: " + analysis.totalFiles + "\n\n" +
-      "MAPEAMENTO:\n" +
-      "Caminhos candidatos: " + mapping.mapped.length + "\n" +
-      "Adaptação manual: " + mapping.manual.length + "\n\n" +
-      "CATEGORIAS:\n";
+    
+  "ANÁLISE E MAPEAMENTO CONCLUÍDOS!\n\n" +
+  "Arquivo: " + analysis.packName + "\n" +
+  "Total de arquivos: " + analysis.totalFiles + "\n\n" +
 
-    for (const [category, total] of
-      Object.entries(analysis.categories)) {
-      report += category + ": " + total + "\n";
-    }
+  "RESULTADO DO MAPEAMENTO:\n" +
+  "Caminhos candidatos: " + mapping.mapped.length + "\n" +
+  "Arquivos renomeados: " + mapping.renamed.length + "\n" +
+  "Arquivos removidos: " + mapping.removed.length + "\n" +
+  "Precisam de revisão: " + mapping.review.length + "\n\n" +
 
-    report += "\nEXEMPLOS DE CAMINHOS CANDIDATOS:\n";
+  "CATEGORIAS:\n";
 
-    mapping.mapped.slice(0, 8).forEach(item => {
-      report += item.source + "\n";
-      report += "→ " + item.destination + "\n\n";
-    });
+for (const [category, total] of
+  Object.entries(analysis.categories)) {
+  report += category + ": " + total + "\n";
+}
 
-    report += "EXEMPLOS PARA ADAPTAÇÃO MANUAL:\n";
+report += "\nEXEMPLOS DE ARQUIVOS RENOMEADOS:\n";
 
-    mapping.manual.slice(0, 8).forEach(item => {
-      report += item.source + "\n";
-    });
+mapping.renamed.slice(0, 8).forEach(item => {
+  report += item.source + "\n";
+  report += "→ " + item.destination + "\n\n";
+});
+
+report += "EXEMPLOS DE ARQUIVOS REMOVIDOS:\n";
+
+mapping.removed.slice(0, 8).forEach(item => {
+  report += item.source + "\n";
+});
+
+report += "\nEXEMPLOS PARA REVISÃO:\n";
+
+mapping.review.slice(0, 8).forEach(item => {
+  report += item.source + "\n";
+});
+
+report += "\nEXEMPLOS DE CAMINHOS CANDIDATOS:\n";
+
+mapping.mapped.slice(0, 8).forEach(item => {
+  report += item.source + "\n";
+  report += "→ " + item.destination + "\n\n";
+});
 
     if (analysis.manifestError) {
       report += "\nAviso: " + analysis.manifestError;
