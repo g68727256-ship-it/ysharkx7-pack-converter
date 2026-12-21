@@ -1,4 +1,3 @@
-
 const packFile = document.getElementById("packFile");
 const fileName = document.getElementById("fileName");
 const analyzeButton = document.getElementById("analyzeButton");
@@ -33,7 +32,7 @@ function loadJSZip() {
 
     script.onload = resolve;
     script.onerror = () => reject(
-      new Error("Não foi possível carregar o analisador ZIP.")
+      new Error("Não foi possível carregar JSZip.")
     );
 
     document.head.appendChild(script);
@@ -44,39 +43,36 @@ analyzeButton.addEventListener("click", async () => {
   if (!selectedFile) return;
 
   analyzeButton.disabled = true;
-  status.textContent = "Analisando arquivo...";
+  status.textContent = "Analisando resource pack...";
 
   try {
     await loadJSZip();
 
-    const zip = await JSZip.loadAsync(selectedFile);
-    const files = Object.values(zip.files).filter(
-      file => !file.dir
-    );
+    if (!window.PackAnalyzer) {
+      throw new Error("Analisador não encontrado.");
+    }
 
-    const images = files.filter(file =>
-      /\.(png|jpg|jpeg|tga)$/i.test(file.name)
-    );
+    const result = await window.PackAnalyzer.analyze(selectedFile);
 
-    const json = files.filter(file =>
-      /\.json$/i.test(file.name)
-    );
+    let report =
+      "ANÁLISE CONCLUÍDA!\n\n" +
+      "Arquivo: " + result.packName + "\n" +
+      "Total de arquivos: " + result.totalFiles + "\n\n" +
+      "CATEGORIAS:\n";
 
-    const mcmeta = files.filter(file =>
-      /(^|\/)pack\.mcmeta$/i.test(file.name)
-    );
+    for (const [category, total] of Object.entries(result.categories)) {
+      report += category + ": " + total + "\n";
+    }
 
-    status.textContent =
-      "Análise concluída! " +
-      files.length + " arquivos encontrados. " +
-      images.length + " imagens, " +
-      json.length + " arquivos JSON e " +
-      mcmeta.length + " arquivos pack.mcmeta.";
+    if (result.manifestError) {
+      report += "\nAviso: " + result.manifestError;
+    }
+
+    status.textContent = report;
 
   } catch (error) {
-    status.textContent =
-      "Erro ao analisar. Verifique se o arquivo é um ZIP ou MCPACK válido.";
     console.error(error);
+    status.textContent = "Erro: " + error.message;
   } finally {
     analyzeButton.disabled = !selectedFile;
   }
