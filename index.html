@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Converta texturas Minecraft Bedrock para Java 1.8.9.">
+  <title>YSHARKX7 PACK CONVERTER</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>YSHARKX7</h1>
+    <p>PACK CONVERTER</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Bedrock → Java 1.8.9</h2>
+      <p>Converta e organize seus Resource Packs.</p>
+
+      <label for="packFile" class="upload">
+        Selecionar Resource Pack
+      </label>
+      <input type="file" id="packFile" accept=".mcpack,.zip">
+
+      <p id="fileName">Nenhum arquivo selecionado</p>
+      <button id="analyzeButton" disabled>Analisar pack</button>
+    </section>
+
+    <section class="results">
+      <h2>Conversão</h2>
+      <p id="status">Aguardando arquivo...</p>
+    </section>
+  </main>
+
+  <footer>
+    YSHARKX7 PACK CONVERTER
+    <p>Minecraft Java 1.8.9</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
