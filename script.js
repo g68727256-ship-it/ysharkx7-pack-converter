@@ -1,9 +1,12 @@
+
 const packFile = document.getElementById("packFile");
 const fileName = document.getElementById("fileName");
 const analyzeButton = document.getElementById("analyzeButton");
 const status = document.getElementById("status");
 
 let selectedFile = null;
+
+status.style.whiteSpace = "pre-line";
 
 packFile.addEventListener("change", () => {
   selectedFile = packFile.files[0];
@@ -31,9 +34,8 @@ function loadJSZip() {
       "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 
     script.onload = resolve;
-    script.onerror = () => reject(
-      new Error("Não foi possível carregar JSZip.")
-    );
+    script.onerror = () =>
+      reject(new Error("Não foi possível carregar JSZip."));
 
     document.head.appendChild(script);
   });
@@ -43,7 +45,7 @@ analyzeButton.addEventListener("click", async () => {
   if (!selectedFile) return;
 
   analyzeButton.disabled = true;
-  status.textContent = "Analisando resource pack...";
+  status.textContent = "Analisando e mapeando arquivos...";
 
   try {
     await loadJSZip();
@@ -52,20 +54,45 @@ analyzeButton.addEventListener("click", async () => {
       throw new Error("Analisador não encontrado.");
     }
 
-    const result = await window.PackAnalyzer.analyze(selectedFile);
+    if (!window.PackMapper) {
+      throw new Error("Módulo de mapeamento não encontrado.");
+    }
+
+    const analysis =
+      await window.PackAnalyzer.analyze(selectedFile);
+
+    const mapping =
+      window.PackMapper.mapFiles(analysis.files);
 
     let report =
-      "ANÁLISE CONCLUÍDA!\n\n" +
-      "Arquivo: " + result.packName + "\n" +
-      "Total de arquivos: " + result.totalFiles + "\n\n" +
+      "ANÁLISE E MAPEAMENTO CONCLUÍDOS!\n\n" +
+      "Arquivo: " + analysis.packName + "\n" +
+      "Total de arquivos: " + analysis.totalFiles + "\n\n" +
+      "MAPEAMENTO:\n" +
+      "Caminhos candidatos: " + mapping.mapped.length + "\n" +
+      "Adaptação manual: " + mapping.manual.length + "\n\n" +
       "CATEGORIAS:\n";
 
-    for (const [category, total] of Object.entries(result.categories)) {
+    for (const [category, total] of
+      Object.entries(analysis.categories)) {
       report += category + ": " + total + "\n";
     }
 
-    if (result.manifestError) {
-      report += "\nAviso: " + result.manifestError;
+    report += "\nEXEMPLOS DE CAMINHOS CANDIDATOS:\n";
+
+    mapping.mapped.slice(0, 8).forEach(item => {
+      report += item.source + "\n";
+      report += "→ " + item.destination + "\n\n";
+    });
+
+    report += "EXEMPLOS PARA ADAPTAÇÃO MANUAL:\n";
+
+    mapping.manual.slice(0, 8).forEach(item => {
+      report += item.source + "\n";
+    });
+
+    if (analysis.manifestError) {
+      report += "\nAviso: " + analysis.manifestError;
     }
 
     status.textContent = report;
@@ -73,6 +100,7 @@ analyzeButton.addEventListener("click", async () => {
   } catch (error) {
     console.error(error);
     status.textContent = "Erro: " + error.message;
+
   } finally {
     analyzeButton.disabled = !selectedFile;
   }
