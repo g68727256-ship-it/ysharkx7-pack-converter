@@ -2,103 +2,104 @@
 /*
  * YSHARKX7 PACK CONVERTER
  * Mapeamento Bedrock -> Java 1.8.9
+ * Sistema genérico para diferentes resource packs.
  */
 
 window.PackMapper = (() => {
 
-  const RULES = [
+  const TEXTURE_RULES = [
     {
-      from: /^textures\/blocks\/(.+)$/i,
+      from: /^textures\/blocks\/(.+\.png)$/i,
       to: "assets/minecraft/textures/blocks/"
     },
     {
-      from: /^textures\/items\/(.+)$/i,
+      from: /^textures\/items\/(.+\.png)$/i,
       to: "assets/minecraft/textures/items/"
     },
     {
-      from: /^textures\/entity\/(.+)$/i,
+      from: /^textures\/entity\/(.+\.png)$/i,
       to: "assets/minecraft/textures/entity/"
     },
     {
-      from: /^textures\/environment\/(.+)$/i,
+      from: /^textures\/environment\/(.+\.png)$/i,
       to: "assets/minecraft/textures/environment/"
     },
     {
-      from: /^textures\/particle\/(.+)$/i,
+      from: /^textures\/particle\/(.+\.png)$/i,
       to: "assets/minecraft/textures/particle/"
     },
     {
-      from: /^textures\/models\/armor\/(.+)$/i,
+      from: /^textures\/models\/armor\/(.+\.png)$/i,
       to: "assets/minecraft/textures/models/armor/"
     },
     {
-      from: /^textures\/gui\/(.+)$/i,
+      from: /^textures\/gui\/(.+\.png)$/i,
       to: "assets/minecraft/textures/gui/"
-    },
-    {
-      from: /^sounds\/(.+)$/i,
-      to: "assets/minecraft/sounds/"
     }
-  ];
-
-  const REMOVE_RULES = [
-  /^manifest\.json$/i
   ];
 
   function normalize(path) {
     return String(path || "")
       .replace(/\\/g, "/")
-      .replace(/^\/+/, "");
+      .replace(/^\/+/, "")
+      .replace(/\/+/g, "/");
+  }
+
+  function result(source, destination, status, reason, category) {
+    return {
+      source,
+      destination,
+      status,
+      reason,
+      category: category || "Não classificado"
+    };
   }
 
   function mapFile(file) {
     const path = normalize(file.relativePath);
     const name = path.split("/").pop().toLowerCase();
 
-    // Renomear ícone do Bedrock
+    // Arquivos obrigatórios ou específicos do Bedrock
+    if (name === "manifest.json") {
+      return result(
+        path, null, "removed",
+        "Manifesto Bedrock: o Java terá seu próprio pack.mcmeta.",
+        file.category
+      );
+    }
+
+    // Ícone do resource pack
     if (name === "pack_icon.png") {
-      return {
-        source: path,
-        destination: "pack.png",
-        status: "renamed",
-        category: "Ícone"
-      };
+      return result(
+        path, "pack.png", "renamed",
+        "Ícone adaptado para o formato Java.",
+        "Ícone"
+      );
     }
 
-    // Remover arquivos exclusivos do Bedrock
-    if (REMOVE_RULES.some(rule => rule.test(path))) {
-      return {
-        source: path,
-        destination: null,
-        status: "removed",
-        reason: "Formato exclusivo do Bedrock.",
-        category: file.category
-      };
-    }
-
-    // Procurar caminhos candidatos para Java
-    for (const rule of RULES) {
+    // Procurar caminhos conhecidos
+    for (const rule of TEXTURE_RULES) {
       const match = path.match(rule.from);
 
       if (match) {
-        return {
-          source: path,
-          destination: rule.to + match[1],
-          status: "mapped",
-          category: file.category,
-          reason: "Caminho candidato; compatibilidade ainda precisa ser verificada."
-        };
+        return result(
+          path,
+          rule.to + match[1],
+          "candidate",
+          "Caminho candidato. Nome e compatibilidade precisam ser validados.",
+          file.category
+        );
       }
     }
 
-    // Arquivos que precisam de análise
-    return {
-      source: path,
-      destination: null,
-      status: "review",
-      reason: "Compatibilidade não identificada.",
-      category: file.category
-    };
+    // Não apagar recursos desconhecidos.
+    return result(
+      path,
+      null,
+      "review",
+      "Recurso preservado para análise manual.",
+      file.category
+    );
   }
 
   function mapFiles(files) {
@@ -108,7 +109,7 @@ window.PackMapper = (() => {
       total: results.length,
 
       mapped: results.filter(item =>
-        item.status === "mapped"
+        item.status === "candidate"
       ),
 
       renamed: results.filter(item =>
@@ -123,7 +124,6 @@ window.PackMapper = (() => {
         item.status === "review"
       ),
 
-      // Compatibilidade com o relatório anterior
       manual: results.filter(item =>
         item.status === "review"
       ),
