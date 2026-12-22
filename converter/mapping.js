@@ -42,14 +42,7 @@ window.PackMapper = (() => {
   ];
 
   const REMOVE_RULES = [
-    /^manifest\.json$/i,
-    /^textures\/ui\//i,
-    /^textures\/animated_ui\//i,
-    /^ui\//i,
-    /^animations\//i,
-    /^animation_controllers\//i,
-    /^render_controllers\//i,
-    /^texts\//i
+  /^manifest\.json$/i
   ];
 
   function normalize(path) {
