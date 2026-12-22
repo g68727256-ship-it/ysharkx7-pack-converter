@@ -11,23 +11,19 @@ status.style.whiteSpace = "pre-line";
 packFile.addEventListener("change", () => {
   selectedFile = packFile.files[0];
 
-  if (!selectedFile) {
-    fileName.textContent = "Nenhum arquivo selecionado";
-    analyzeButton.disabled = true;
-    return;
-  }
+  fileName.textContent = selectedFile
+    ? "Arquivo: " + selectedFile.name
+    : "Nenhum arquivo selecionado";
 
-  fileName.textContent = "Arquivo: " + selectedFile.name;
-  analyzeButton.disabled = false;
-  status.textContent = "Arquivo pronto para análise.";
+  analyzeButton.disabled = !selectedFile;
+  status.textContent = selectedFile
+    ? "Arquivo pronto para conversão."
+    : "Aguardando arquivo...";
 });
 
 function loadJSZip() {
   return new Promise((resolve, reject) => {
-    if (window.JSZip) {
-      resolve();
-      return;
-    }
+    if (window.JSZip) return resolve();
 
     const script = document.createElement("script");
     script.src =
@@ -35,7 +31,7 @@ function loadJSZip() {
 
     script.onload = resolve;
     script.onerror = () =>
-      reject(new Error("Não foi possível carregar JSZip."));
+      reject(new Error("Falha ao carregar JSZip."));
 
     document.head.appendChild(script);
   });
@@ -45,79 +41,42 @@ analyzeButton.addEventListener("click", async () => {
   if (!selectedFile) return;
 
   analyzeButton.disabled = true;
-  status.textContent = "Analisando e mapeando arquivos...";
+  status.textContent = "Convertendo resource pack...";
 
   try {
     await loadJSZip();
 
-    if (!window.PackAnalyzer) {
-      throw new Error("Analisador não encontrado.");
+    if (!window.PackConverter) {
+      throw new Error("Conversor não encontrado.");
     }
 
-    if (!window.PackMapper) {
-      throw new Error("Módulo de mapeamento não encontrado.");
-    }
+    const result = await window.PackConverter.convert(selectedFile);
 
-    const analysis =
-      await window.PackAnalyzer.analyze(selectedFile);
+    const url = URL.createObjectURL(result.blob);
+    const link = document.createElement("a");
 
-    const mapping =
-      window.PackMapper.mapFiles(analysis.files);
+    link.href = url;
+    link.download =
+      selectedFile.name.replace(/\.(mcpack|zip)$/i, "") +
+      "_Java_1.8.9.zip";
 
-    let report =
-    
-  "ANÁLISE E MAPEAMENTO CONCLUÍDOS!\n\n" +
-  "Arquivo: " + analysis.packName + "\n" +
-  "Total de arquivos: " + analysis.totalFiles + "\n\n" +
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 
-  "RESULTADO DO MAPEAMENTO:\n" +
-  "Caminhos candidatos: " + mapping.mapped.length + "\n" +
-  "Arquivos renomeados: " + mapping.renamed.length + "\n" +
-  "Arquivos removidos: " + mapping.removed.length + "\n" +
-  "Precisam de revisão: " + mapping.review.length + "\n\n" +
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-  "CATEGORIAS:\n";
-
-for (const [category, total] of
-  Object.entries(analysis.categories)) {
-  report += category + ": " + total + "\n";
-}
-
-report += "\nEXEMPLOS DE ARQUIVOS RENOMEADOS:\n";
-
-mapping.renamed.slice(0, 8).forEach(item => {
-  report += item.source + "\n";
-  report += "→ " + item.destination + "\n\n";
-});
-
-report += "EXEMPLOS DE ARQUIVOS REMOVIDOS:\n";
-
-mapping.removed.slice(0, 8).forEach(item => {
-  report += item.source + "\n";
-});
-
-report += "\nEXEMPLOS PARA REVISÃO:\n";
-
-mapping.review.slice(0, 8).forEach(item => {
-  report += item.source + "\n";
-});
-
-report += "\nEXEMPLOS DE CAMINHOS CANDIDATOS:\n";
-
-mapping.mapped.slice(0, 8).forEach(item => {
-  report += item.source + "\n";
-  report += "→ " + item.destination + "\n\n";
-});
-
-    if (analysis.manifestError) {
-      report += "\nAviso: " + analysis.manifestError;
-    }
-
-    status.textContent = report;
+    status.textContent =
+      "CONVERSÃO CONCLUÍDA!\n\n" +
+      "Arquivos analisados: " + result.total + "\n" +
+      "Arquivos incluídos: " + result.converted + "\n" +
+      "Precisam de revisão: " + result.review + "\n" +
+      "Erros: " + result.errors.length + "\n\n" +
+      "O ZIP Java 1.8.9 foi gerado.";
 
   } catch (error) {
     console.error(error);
-    status.textContent = "Erro: " + error.message;
+    status.textContent = "ERRO: " + error.message;
 
   } finally {
     analyzeButton.disabled = !selectedFile;
